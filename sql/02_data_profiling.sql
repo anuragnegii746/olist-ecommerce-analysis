@@ -131,3 +131,54 @@ SELECT
 FROM olist_order_reviews_dataset;
 
 
+--Product category distribution
+
+select * from olist_products_dataset limit 5
+
+SELECT
+    product_category_name,
+    COUNT(DISTINCT product_id) AS total_products,
+    ROUND(
+        COUNT(DISTINCT product_id) * 100.0 /
+        SUM(COUNT(DISTINCT product_id)) OVER(),
+        2
+    ) AS contribution_pct
+FROM olist_products_dataset
+GROUP BY product_category_name
+ORDER BY total_products DESC;
+
+--Seller geographical distribution
+select
+	seller_state,
+	count(distinct(seller_id)) as total_sellers,
+	ROUND(
+        COUNT(DISTINCT seller_id) * 100.0 /
+        SUM(COUNT(DISTINCT seller_id)) OVER(),
+        2
+    ) AS contribution_pct,
+	DENSE_RANK() OVER(
+    ORDER BY COUNT(DISTINCT seller_id) DESC
+) AS state_rank
+from olist_sellers_dataset
+group by seller_state
+order by total_sellers desc;
+
+--Order item profiling
+select * from olist_order_items_dataset limit 5
+
+select
+	count(*) as total_items,
+	count(distinct(order_id)) as total_orders,
+	COUNT(DISTINCT product_id) AS total_products_sold,
+	ROUND(SUM(price)::numeric, 2) AS total_product_value,
+	ROUND(SUM(freight_value)::numeric, 2) AS total_freight_value,
+	ROUND(AVG(price)::numeric, 2) AS avg_item_price,
+	ROUND(
+    COUNT(*)::numeric / COUNT(DISTINCT order_id),
+    2
+	) AS avg_items_per_order,
+	ROUND(
+    (SUM(freight_value) * 100.0 / SUM(price))::numeric,
+    2
+	) AS freight_pct
+from olist_order_items_dataset

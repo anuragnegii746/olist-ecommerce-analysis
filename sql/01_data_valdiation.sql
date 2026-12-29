@@ -60,4 +60,3 @@ having count(*)>1;
 --check reviews
 select review_score, count(*) as number_of_reviews from olist_order_reviews_dataset
 group by review_score;
-
