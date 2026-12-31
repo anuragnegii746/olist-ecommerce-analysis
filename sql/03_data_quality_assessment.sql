@@ -74,4 +74,62 @@ from olist_orders_dataset;
 
 --Conditional completeness check
 select * from olist_orders_dataset limit 5
-	
+select
+	count(*) as total_orders,
+	count(*) filter(where order_status='delivered') as delivered_orders,
+	count(*) filter(where order_status='delivered' and order_delivered_customer_date is null) as missing_delivery_date,
+	count(*) filter(where order_status='delivered' and order_delivered_carrier_date is null) as missing_carrier_date,
+	count(*) filter(where order_status='delivered' and order_approved_at is null) as missing_approval_date
+from olist_orders_dataset
+
+--Categorical validity check
+select
+    order_id,
+    order_status
+from olist_orders_dataset
+where order_status not in (
+    'delivered', 'shipped', 'canceled', 'unavailable',
+    'invoiced', 'processing', 'created', 'approved'
+)
+or order_status is null;
+
+--Payment validity check
+select
+	count(*) as total_records,
+	count(*) filter(where payment_value<0) as negative_payment,
+	count(*) filter(where payment_value=0) as zero_payment,
+	count(*) filter(where payment_installments<0) as negative_intsallments,
+	count(*) filter(where payment_installments=0) as zero_intsallments,
+	count(*) filter(where payment_sequential<=0) as invalid_payment_sequential
+from olist_order_payments_dataset;
+
+--Review score validity
+select
+	count(*) as total_reviews,
+	count(*) filter(where review_score between 1 and 5) as valid_scores,
+	count(*) filter(where review_score not between 1 and 5) as invalid_scores,
+	count(*) filter(where review_score is null) as missing_scores
+from olist_order_reviews_dataset limit 5;
+
+--Product dimensions and weight validity
+select
+	count(*) as total_products,
+	count(*) filter(where product_weight_g <= 0) as invalid_weight,
+	count(*) filter(where product_length_cm <= 0) as invalid_length,
+	count(*) filter(where product_height_cm <= 0) as invalid_height,
+	count(*) filter(where product_width_cm <= 0) as invalid_width
+from olist_products_dataset;
+
+--Missing category translations
+select
+    d.product_category_name,
+    count(*) as affected_products
+from olist_products_dataset d
+left join product_category_name_translation t
+    on d.product_category_name = t.product_category_name
+where t.product_category_name_english is null
+    and d.product_category_name is not null
+group by d.product_category_name
+order by affected_products desc;
+
+--Payment and order value reconciliation
